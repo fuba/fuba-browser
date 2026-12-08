@@ -20,3 +20,4 @@ Run `/fuba-browser-setup` to set up fuba-browser and get a VNC URL.
 - JavaScript execution API (`POST /api/eval`) uses `{"script": "..."}` parameter
 - Element refs from snapshot (`@e1`, `@e2`) are used with `POST /api/action`
 - `DEVICE_SCALE_FACTOR=2` (default): screenshots are 2x viewport size in pixels
+- Run npm/tsc/vitest in containers only via `scripts/dev.sh` (compose `dev` service, host UID). Never mount the checkout into a root container: it leaves root-owned files.

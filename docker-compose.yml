@@ -28,3 +28,24 @@ services:
           cpus: '2'
           memory: 4G
     restart: unless-stopped
+
+  # Development toolbox: run through scripts/dev.sh, which sets HOST_UID/HOST_GID.
+  # It runs as the checkout owner so the bind-mounted tree never gains root-owned
+  # files; started directly it falls back to nobody, never root.
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: toolchain
+    user: "${HOST_UID:-65534}:${HOST_GID:-65534}"
+    entrypoint: []
+    working_dir: /workspace
+    # The default docker0 bridge: no per-project network (busy hosts can run out of
+    # address pools) and no access to services on the host's loopback.
+    network_mode: bridge
+    volumes:
+      - .:/workspace
+    environment:
+      - HOME=/tmp/home
+      - npm_config_cache=/tmp/npm-cache
+    shm_size: '2gb'
