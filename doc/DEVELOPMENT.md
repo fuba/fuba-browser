@@ -152,9 +152,24 @@ docker build -t fuba-browser .
 # Build Docker image
 docker build -t fuba-browser .
 
-# Run with mounted source for development
-docker run -v $(pwd):/app -p 39000:39000 -p 6080:6080 fuba-browser
+# Run the server
+docker compose up -d --build
 ```
+
+Run npm and other tooling against the checkout through `scripts/dev.sh`.
+It starts the compose `dev` service as the user who owns the checkout.
+Never bind-mount the checkout into a container that runs as root.
+Files it writes into `node_modules/`, `dist/` or `cli/` become root-owned and break host-side `npm ci` and `tsc`.
+
+```bash
+scripts/dev.sh npm ci
+scripts/dev.sh npm test        # uses the image's Chrome at /opt/chrome/chrome
+scripts/dev.sh npm run build
+scripts/dev.sh                 # interactive shell
+```
+
+If an older run already left root-owned files, fix them once with `sudo chown -R "$(id -u):$(id -g)" .`.
+Then delete `.tsbuildinfo`, because tsc replays the write errors it recorded there.
 
 ## Future Enhancements
 
