@@ -1,4 +1,4 @@
-FROM node:26.14.0-slim
+FROM node:26.14.0-slim AS toolchain
 
 # Install dependencies for Playwright Chromium & VNC
 RUN apt-get update && apt-get install -y \
@@ -40,23 +40,27 @@ RUN useradd -ms /bin/bash app
 RUN mkdir -p /home/app/.vnc /home/app/.fluxbox
 RUN chown -R app:app /home/app
 
+# Playwright's bundled browser can lag security releases. Install the reviewed
+# stable Chrome for Testing artifact independently, verifying both architectures.
+COPY docker/install-chrome.sh /usr/local/bin/install-chrome
+RUN sh /usr/local/bin/install-chrome
+ENV FUBA_BROWSER_EXECUTABLE_PATH=/opt/chrome/chrome
+
+# The compose `dev` service stops here: it needs the OS packages and Chrome but
+# works on the bind-mounted checkout, so it must not depend on a prebuilt dist/.
+FROM toolchain
+
 # Create app directory
 WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
 
-# Browser downloads are handled by the pinned installer below.
+# Browser downloads are handled by the pinned installer in the toolchain stage.
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
-# Install dependencies (no automatic browser download — handled below).
+# Install dependencies (no automatic browser download — Chrome comes from the toolchain stage).
 RUN npm ci --omit=dev --min-release-age=1
-
-# Playwright's bundled browser can lag security releases. Install the reviewed
-# stable Chrome for Testing artifact independently, verifying both architectures.
-COPY docker/install-chrome.sh /usr/local/bin/install-chrome
-RUN sh /usr/local/bin/install-chrome
-ENV FUBA_BROWSER_EXECUTABLE_PATH=/opt/chrome/chrome
 
 # Copy built application
 COPY dist ./dist
