@@ -115,6 +115,9 @@ export class VncPasswordManager {
     for (const entry of this.passwords.values()) {
       lines.push(entry.password);
     }
+    // x11vnc treats the second of exactly two passwords as view-only
+    // unless an explicit boundary follows both full-access entries.
+    if (lines.length === 2) lines.push('__BEGIN_VIEWONLY__');
     const content = lines.join('\n') + '\n';
 
     const tmpPath = this.passwdFilePath + '.tmp';
