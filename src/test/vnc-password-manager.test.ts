@@ -29,7 +29,8 @@ describe('VncPasswordManager', () => {
     const content = fs.readFileSync(passwdFile, 'utf-8');
     const lines = content.trim().split('\n');
     // internal password + dynamic password
-    expect(lines).toHaveLength(2);
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toBe('__BEGIN_VIEWONLY__');
     expect(lines).toContain(pw);
   });
 
@@ -91,7 +92,8 @@ describe('VncPasswordManager', () => {
     const content = fs.readFileSync(passwdFile, 'utf-8');
     const lines = content.trim().split('\n');
     // internal password + pw2
-    expect(lines).toHaveLength(2);
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toBe('__BEGIN_VIEWONLY__');
     expect(lines).toContain(pw2);
     expect(lines).not.toContain(pw1);
   });
@@ -159,7 +161,8 @@ describe('VncPasswordManager', () => {
 
     // Internal password should be generated (8 chars)
     expect(lines[0]).toHaveLength(8);
-    expect(lines).toHaveLength(2);
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toBe('__BEGIN_VIEWONLY__');
   });
 
   it('all passwords are 8 chars (x11vnc compatible)', () => {
