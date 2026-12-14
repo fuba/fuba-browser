@@ -1,4 +1,4 @@
-FROM node:26.14.0-slim AS toolchain
+FROM node:26.15.0-slim AS toolchain
 
 # Install dependencies for Playwright Chromium & VNC
 RUN apt-get update && apt-get install -y \
