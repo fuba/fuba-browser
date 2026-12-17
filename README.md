@@ -100,11 +100,15 @@ docker compose up
 
 ### Launcher Script Commands
 
+For running containers, see [guarded updates and recovery](docs/safe-update.md).
+Standalone launcher installations need `FBB_UPDATE_TOOL` set to the trusted
+`scripts/safe-update.py` path. Older browsers require a drained maintenance window.
+
 ```bash
 fuba-browser start                    # Start the container
 fuba-browser stop                     # Stop the container
 fuba-browser restart                  # Restart the container
-fuba-browser update                   # Update to latest image and restart
+fuba-browser update                   # Pull and update an idle browser
 fuba-browser status                   # Show container status
 fuba-browser logs                     # Show container logs
 
