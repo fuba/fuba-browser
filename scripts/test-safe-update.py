@@ -18,7 +18,7 @@ def test_rollout(image):
     docker = u.docker
     docker('network', 'create', *sys.argv[2:], name)
     try:
-        cid = docker('run', '-d', '--label', label, '--network', name, '--network-alias', 'browser',
+        cid = docker('run', '-d', '--label', label, '--label', 'io.fuba.browser-update.source=previous', '--network', name, '--network-alias', 'browser',
                      '--name', name, '-p', '127.0.0.1::39000', '--shm-size', '2g', image['Id'])
         u.ready(cid, 'idle')
         original = u.inspect(cid)
@@ -41,6 +41,8 @@ def test_rollout(image):
         assert u.update(name, u.inspect(cid), config, 'idle')
         current = u.inspect(name)
         assert current['Id'] != cid
+        source = 'io.fuba.browser-update.source'
+        assert current['Config']['Labels'].get(source) == (image['Config'].get('Labels') or {}).get(source)
         assert current['NetworkSettings']['Ports'] == original['NetworkSettings']['Ports']
         assert 'browser' in current['NetworkSettings']['Networks'][name]['Aliases']
         assert u.probe(current['Id']) == 'idle'

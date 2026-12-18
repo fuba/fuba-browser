@@ -18,6 +18,7 @@ describe('update gate', () => {
     now += 61000;
     held = true;
     await request(app).get('/health').expect(200);
+    await request(app).head('/health').expect(200);
     for (const path of ['/mcp', '/api/reset', '/web-vnc']) {
       await request(app).post(path).expect(503);
     }

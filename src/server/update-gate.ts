@@ -7,7 +7,7 @@ export function updateGate(held: () => boolean, now = Date.now) {
   let active = 0;
   let lastFinished = -Infinity;
   const middleware: RequestHandler = (req, res, next) => {
-    if (req.method === 'GET' && req.path === '/health') return next();
+    if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/health') return next();
     if (held()) {
       res.set('Retry-After', '5').status(503).json({ success: false, error: 'Update in progress' });
       return;

@@ -103,6 +103,10 @@ def replacement(old, image):
         if key not in ('NODE_VERSION', 'YARN_VERSION', 'PATH'):
             env[key] = value
     labels = dict(config.get('Labels') or {})
+    source = 'io.fuba.browser-update.source'
+    labels.pop(source, None)
+    if source in (template.get('Labels') or {}):
+        labels[source] = template['Labels'][source]
     if 'com.docker.compose.image' in labels:
         labels['com.docker.compose.image'] = image['Id']
     aliases = [a for a in endpoint.get('Aliases') or [] if a != old['Id'][:12]]
