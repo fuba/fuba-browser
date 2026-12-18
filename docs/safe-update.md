@@ -13,7 +13,7 @@ The launcher command `fuba-browser update -n browser1` pulls the selected image 
 
 ## When a browser can be replaced
 
-Drain external workers first. Idle checks cannot detect a future operation between steps of a client job. Keep other deployment tools paused. The API rejects new work with HTTP 503 during the final checks. Health probes continue to work. A successful update briefly interrupts connections.
+Drain external workers first. Idle checks cannot detect a future operation between steps of a client job. Keep other deployment tools paused. The API rejects new work with HTTP 503 during the final checks. GET and HEAD probes to `/health` continue to work. A successful update briefly interrupts connections.
 
 The updater defers recent or unfinished requests, live VNC credentials and connected VNC clients. A browser must have one blank page, no tracked downloads, no service workers and no cookies or origin data reported by Playwright. Wait at least 60 seconds after the last client response. A disconnected request without a finished response can keep the guard busy. The updater never resets a session to make it eligible. It does not migrate browser memory, tokens, files or runtime settings.
 
