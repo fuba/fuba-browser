@@ -6,7 +6,7 @@
 #   ./fuba-browser.sh start [options]   Start the container
 #   ./fuba-browser.sh stop [name]       Stop the container
 #   ./fuba-browser.sh restart [options] Restart the container
-#   ./fuba-browser.sh update [options]  Update to latest image and restart
+#   ./fuba-browser.sh update [options]  Pull and update an idle browser
 #   ./fuba-browser.sh status [name]     Show container status
 #   ./fuba-browser.sh logs [name]       Show container logs
 #   ./fuba-browser.sh pull              Pull the latest image
@@ -89,7 +89,7 @@ check_update() {
 # Pull the latest image
 pull_image() {
     print_info "Pulling ${IMAGE_NAME}:${IMAGE_TAG}..."
-    docker pull "${IMAGE_NAME}:${IMAGE_TAG}"
+    docker pull "${IMAGE_NAME}:${IMAGE_TAG}" || return 1
     print_success "Image pulled successfully"
 }
 
@@ -371,32 +371,23 @@ restart_container() {
     start_container "${args[@]}"
 }
 
-# Update and restart
+# Pull before touching the current container. Never fall back to stop/remove.
 update_container() {
-    # Parse args to get container name
-    local args=("$@")
     parse_start_args "$@"
-    local name="$CONTAINER_NAME"
-
-    print_info "Updating fuba-browser..."
-
-    local was_running=false
-    if container_running "$name"; then
-        was_running=true
-        stop_container "$name"
+    pull_image || return 1
+    if ! container_running "$CONTAINER_NAME"; then
+        print_info "Image updated. The container is not running."
+        return 0
     fi
 
-    pull_image
-
-    if [ "$was_running" = true ]; then
-        # Remove old container
-        if container_exists "$name"; then
-            docker rm "$name" >/dev/null
-        fi
-        start_container "${args[@]}"
-    else
-        print_info "Image updated. Run 'fuba-browser start' to start the container."
+    local launcher_dir
+    launcher_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    local updater="${FBB_UPDATE_TOOL:-$launcher_dir/scripts/safe-update.py}"
+    if [ ! -f "$updater" ]; then
+        print_error "Running container unchanged. Set FBB_UPDATE_TOOL to the trusted scripts/safe-update.py path."
+        return 1
     fi
+    python3 -I "$updater" --apply --image "${IMAGE_NAME}:${IMAGE_TAG}" -- "$CONTAINER_NAME"
 }
 
 # Show container status
@@ -541,7 +532,7 @@ Commands:
   start [options]   Start the container
   stop [name]       Stop the container
   restart [options] Restart the container
-  update [options]  Update to latest image and restart
+  update [options]  Pull and update an idle browser
   status [name]     Show container and image status
   logs [name]       Show container logs (follow mode)
   pull              Pull the latest image
@@ -562,6 +553,7 @@ Environment Variables:
   FBB_IMAGE         Image name (default: ghcr.io/fuba/fuba-browser)
   FBB_TAG           Image tag (default: latest)
   FBB_SHM_SIZE      Shared memory size (default: 2g)
+  FBB_UPDATE_TOOL   Path to scripts/safe-update.py for installed launchers
   FBB_AUTO_UPDATE   Auto-update on start (default: true)
 
 Examples:

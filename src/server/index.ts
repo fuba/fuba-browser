@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { updateGate } from './update-gate.js';
 import express, { Express, Request, Response } from 'express';
 import cors, { CorsOptions } from 'cors';
 import { BrowserController } from '../browser/controller.js';
@@ -105,6 +107,11 @@ export async function startApiServer(
   const bodyParserLimit = process.env.API_BODY_LIMIT || DEFAULT_BODY_PARSER_LIMIT;
   const appVersion = resolveAppVersion();
 
+  // Only the local Docker operator can place the maintenance marker.
+  const held = () => existsSync('/home/app/.fuba-update');
+  const gate = updateGate(held);
+  app.use(gate.middleware);
+
   // Middleware
   const corsOptions = resolveCorsOptions(process.env.API_CORS_ORIGINS);
   if (corsOptions) {
@@ -115,8 +122,22 @@ export async function startApiServer(
 
   app.use(discoveryRoutes(appVersion));
 
+  const tokenStore = options.tokenStore ?? new TokenStore(
+    process.env.VNC_TOKEN_TTL_SECONDS
+      ? Number.parseInt(process.env.VNC_TOKEN_TTL_SECONDS, 10)
+      : undefined
+  );
+
   // Health check
-  app.get('/health', async (_req: Request, res: Response) => {
+  app.get('/health', async (req: Request, res: Response) => {
+    if (req.get('X-Fuba-Probe') === 'update' &&
+        ['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')) {
+      tokenStore.purgeExpired();
+      const locked = held();
+      let idle = gate.idle() && !options.vncPasswordManager?.size && !tokenStore.size;
+      if (locked && idle) idle = await browserController.emptyForUpdate().catch(() => false);
+      res.set('X-Fuba-Update', (locked ? 'held-' : '') + (idle && gate.idle() ? 'idle' : 'busy'));
+    }
     const health = await browserController.checkHealth();
     if (!health.ok) {
       return res.status(503).json({
@@ -133,12 +154,6 @@ export async function startApiServer(
       application: 'ok',
     });
   });
-
-  const tokenStore = options.tokenStore ?? new TokenStore(
-    process.env.VNC_TOKEN_TTL_SECONDS
-      ? Number.parseInt(process.env.VNC_TOKEN_TTL_SECONDS, 10)
-      : undefined
-  );
 
   app.get('/web-vnc', (req: Request, res: Response) => {
     const token = req.query.token as string | undefined;

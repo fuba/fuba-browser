@@ -76,6 +76,15 @@ export class BrowserController {
     this.attachDownloadListener();
   }
 
+  async emptyForUpdate(): Promise<boolean> {
+    if (this.page.url() !== 'about:blank' || this.context.pages().length !== 1 ||
+        this.downloads.length || this.downloadWaiters.length || this.context.serviceWorkers().length) {
+      return false;
+    }
+    const state = await this.context.storageState({ indexedDB: true });
+    return state.cookies.length === 0 && state.origins.length === 0;
+  }
+
   async checkHealth(): Promise<BrowserHealthCheckResult> {
     if (this.page.isClosed()) {
       return {
